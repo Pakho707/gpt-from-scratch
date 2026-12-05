@@ -13,7 +13,8 @@ for name in names:
 print(counts["a"])
 print(sum(counts.values()))
 
-sorted_pairs = sorted(counts.items(), key=lambda pairs: pairs[1], reverse=True)
+sorted_pairs = sorted(counts.items(), key=lambda pair: pair[1], reverse=True)
 
-for l, n in sorted_pairs[:10]:
-     print(l, n)
+for letter, count in sorted_pairs[:10]:
+    print(letter, count)
+
