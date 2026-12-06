@@ -27,7 +27,7 @@ for length, number in names_sorted:
 
 print(len(names))
 count = 0
-for name, number in names_sorted:
+for length, number in names_sorted:
     count += number
 print(count)
 

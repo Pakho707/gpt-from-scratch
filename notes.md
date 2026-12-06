@@ -24,3 +24,39 @@ I'm faster at writing Python and I know the syntax better.
 
 ### Clip / picture
 clips/week01_stats_output.mov: writing the last two lines and the output.
+
+
+
+
+## Week 1 – Day 3: bigrams.py
+
+### Obstacles
+1. Wrong counts: typo in the .get() key
+   - What happened: I wrote `.get((letter1, letter1), 0)` instead of `(letter1, letter2)`, so each pair was counted on top of another pair's count. Pairs like "nq" showed 1,862.
+   - Time lost: ___
+   - What fixed it: reading the numbers and noticing they made no sense, then comparing the key on each side of the =.
+2. Missing start/end markers
+   - What happened: I zipped the raw name instead of ".name.", so no pair contained "." (575 pairs instead of 627).
+   - Time lost: ___
+   - What fixed it: building `padded = "." + name + "."` before zipping.
+3. Nested unpacking
+   - What happened: I tried `for l1, l2 in pair`, which loops over the pair one character at a time and crashes with ValueError.
+   - Time lost: ___
+   - What fixed it: unpacking in the for line itself: `for (letter1, letter2), number in ...`
+
+### What the top pairs tell me
+___ (1-2 lines: what the pairs ending in "." mean, and which letter a model will predict most)
+
+### Habit learned
+Check a result two independent ways: `sum(bigram_counts.values())` and `sum(len(name) + 1 for name in names)` both give 228,146.
+
+## Week 1 – Days 1-3 review (review.py, 43 min)
+
+### Bug that worked by luck
+`maximum = list(name_length.keys())[-1]` gave the right answer only by chance.
+Why it was fragile: ___
+Why `max(name_length)` is safe: ___
+
+### Formulas
+- Bigrams per name: n + 1
+- Trigrams per name: n (a window of 3 fits n + 2 - 2 times in ".name.")
