@@ -70,5 +70,7 @@ def generate_sampled():
         current = next_letter
     return name
 
+
 for _ in range(10):
     print(generate_sampled())
+
