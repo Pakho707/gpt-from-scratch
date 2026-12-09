@@ -1,3 +1,5 @@
+import random
+
 with open("names.txt") as file:
     names = file.read().splitlines()
 
@@ -20,3 +22,53 @@ pairs = sorted(bigram_counts.items(), key=lambda item: item[1], reverse=True)
 
 for (letter1, letter2), number in pairs[:15]:
         print(letter1, letter2, number)
+
+
+def most_likely_next(letter):
+    matched = {}
+    for (letter1, letter2), count in bigram_counts.items():
+        if letter1 == letter:
+            matched[letter2] = count
+    best = max(matched.items(), key=lambda item: item[1])
+    return best[0]
+
+print(most_likely_next("."))
+print(most_likely_next("a"))
+print(most_likely_next("q"))
+
+def generation():
+    current = "."
+    name = ""
+    while True:
+        next_letter = most_likely_next(current)
+        if next_letter == ".":
+            break
+        name += next_letter
+        current = next_letter
+    return name
+
+print(generation())
+
+
+def sample_next(letter):
+    matched = {}
+    for (letter1, letter2), count in bigram_counts.items():
+        if letter1 == letter:
+            matched[letter2] = count
+
+    best = random.choices(list(matched.keys()), weights=list(matched.values()))
+    return best[0]
+
+def generate_sampled():
+    current = "."
+    name = ""
+    while True:
+        next_letter = sample_next(current)
+        if next_letter == ".":
+            break
+        name += next_letter
+        current = next_letter
+    return name
+
+for _ in range(10):
+    print(generate_sampled())
