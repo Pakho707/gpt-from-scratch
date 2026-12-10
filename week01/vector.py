@@ -17,7 +17,18 @@ class Vec2:
 
     def __mul__(self, n):
         return Vec2(self.x*n, self.y*n)
+    
+    def __rmul__(self, n):
+        return self * n
 
+    def __eq__(self, other):
+        return self.x == other.x and self.y == other.y
+
+    def __neg__(self):
+        return self * -1
+
+    def __sub__(self, other):
+        return self + (-other)
     
 # ---------- Tests ----------
 
@@ -47,7 +58,20 @@ assert d.x == 3 and d.y == 6
 assert (a * 2 + b).x == 5
 assert (a * 2 + b).length() == math.sqrt(5**2 + 8**2)
 
-print("All tests passed")
+# Step 6: number first
+e = 3 * a
+assert type(e) == Vec2
+assert e.x == 3 and e.y == 6
 
-# Day 6 (crashes for now, leave it commented):
-# print(3 * Vec2(1, 2))
+# Step 7: equality
+assert Vec2(1, 2) == Vec2(1, 2)
+assert Vec2(1, 2) != Vec2(2, 1)
+assert a + b == Vec2(4, 6)
+
+# Step 8: negation and subtraction
+assert -a == Vec2(-1, -2)
+assert b - a == Vec2(2, 2)
+assert a - a == Vec2(0, 0)
+
+
+print("All tests passed")
