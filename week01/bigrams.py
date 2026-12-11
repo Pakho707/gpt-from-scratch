@@ -54,7 +54,7 @@ def sample_next(letter):
     matched = {}
     for (letter1, letter2), count in bigram_counts.items():
         if letter1 == letter:
-            matched[letter2] = count
+            matched[letter] = count
 
     best = random.choices(list(matched.keys()), weights=list(matched.values()))
     return best[0]
