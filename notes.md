@@ -152,3 +152,117 @@ So the sensitivities are a: 4, b: 4, c: 5. In Week 4, backward() must find these
 
 ### Clip / picture
 Photo of the hand-drawn tree.
+
+
+## Week 1 – Summary
+
+### What I built
+- stats.py: reads names.txt and finds the shortest and longest names and the most common first letters.
+- bigrams.py: counts every pair of letters, then generates new names by picking the next letter at random, weighted by the counts.
+- vector.py: a Vec2 class where +, *, - and == work. In Python, a + b is really a.__add__(b), so a class decides what + means.
+- tracked.py: a Tracked number that remembers its parents and the operation that made it, a computation graph. By hand, I found that in d = (a + b) * c, if a goes up by 1, d goes up by 4 (the chain rule). Week 4 makes this automatic.
+- final_trigrams.py (final test, 30 min): the same generator with 2 letters of context.
+
+### Why a model needs context
+A model needs context to see the past. With 1 letter (bigrams) I got names like "mahnaheliferariyinnarviri". With 2 letters (trigrams) I got "son", "roy" and "valaiden". But it still makes "shettainnetakorjane", because it can only see two letters back, so it doesn't know the name is already 15 letters long.
+
+
+
+
+---
+
+# Week 2 – NumPy
+
+## Days 1-2: stoi/itos and the count matrix N (bigram_np.py)
+
+### What I built
+- `stoi` / `itos`: characters to numbers and back, built from the data with `set` + `sorted` + `enumerate(..., 1)`, with "." at 0.
+- `N`: a 27x27 array of bigram counts. Row = first character, column = second character.
+- `bigram_counts.png`: N as an image with letters on both axes.
+
+### Obstacles
+1. Filling N
+   - What happened: I tried `N[0, i] = stoi[i]`, which crashes with KeyError: 0. stoi turns letters into numbers, not numbers into letters.
+   - Time lost: 5-10 minutes
+   - What fixed it: N is my Week 1 bigram dict in grid form: `N[stoi[letter1], stoi[letter2]] += 1` inside the same two loops.
+2. Axis labels
+   - What happened: I passed `itos.keys()` (the numbers) as labels, then tried a `key=` argument that xticks doesn't have.
+   - Time lost: 5-10 minutes
+   - What fixed it: building the list first and printing it: `[itos[x] for x in range(27)]`.
+3. Rows vs columns
+   - What happened: I read the "." column as the first letters. It's the opposite: row = first character, column = second.
+   - What fixed it: the "." row = most common first letters, the "." column = most common last letters.
+
+### What I understood
+- Indexes start at 0: `A[1, 2]` is the 2nd row, 3rd column.
+- In `sum(axis=...)`, the axis you name is the one that disappears. `keepdims=True` keeps it with size 1.
+- `N[0, 0]` is 0 because the pair ".." never happens.
+
+## Days 3-4: probabilities and sampling
+
+### What I built
+- `P = N / N.sum(axis=1, keepdims=True)`: each row divided by its own total, so each row sums to 1.
+- `sample_next(ix)` with `rng.choice(27, p=P[ix])`, and a generator with a seed (`np.random.default_rng(42)`): same seed, same names.
+
+### Obstacles
+1. Integer division and the wrong shape
+   - What happened: I wrote `N // N.sum(axis=1)`. `//` drops the decimals, and without keepdims the shape (27,) divides each column by a row total.
+   - Time lost: 5-10 minutes
+   - What fixed it: `/` and `keepdims=True`. The assert `np.allclose(P.sum(axis=1), 1)` catches the wrong shape. A shape check can't, because the wrong P is also (27, 27).
+2. Infinite generation loop
+   - What happened: `sample_next` returns a number, and I compared it with the string ".". `0 == "."` is False, so it never stopped.
+   - Time lost: 5-10 minutes
+   - What fixed it: comparing with 0, the index of ".".
+
+### What I understood
+- Square matrices hide the broadcasting bug: (27, 27) / (27,) runs without error but divides columns instead of rows.
+- After "q", there's a 76% chance of "u": the matrix learned "qu" on its own.
+- Rare letters like q and x look dark in P but pale in N: P is relative to each row, N is absolute counts.
+- The Week 1 dict and the Week 2 matrix give the same quality: same counts, same sampling. NumPy is just faster.
+
+## Days 5-6: the loss and smoothing
+
+### What I built
+- `compute_loss(P)`: the average negative log-likelihood over all 228,146 pairs.
+- `name_loss(name, P)`: the same for one name.
+- `smooth(N, k)`: adds k to every count before normalizing.
+
+### Results
+| Model | Loss | Perplexity (exp of loss) |
+| --- | --- | --- |
+| Uniform (1/27 everywhere) | 3.296 | 27 |
+| Bigram | 2.454 | about 11.6 |
+| Bigram, smoothing k = 1 | 2.4546 | about 11.6 |
+
+**Baseline: 2.454.** My Week 5 neural network must reach it, and my Week 6 model must beat it.
+
+Smoothing:
+| k | Loss |
+| --- | --- |
+| 0 | 2.4540 |
+| 1 | 2.4546 |
+| 10 | 2.4621 |
+| 100 | 2.5375 |
+| 1000 | 2.8523 |
+| 100000 | 3.2837 |
+
+### Obstacles
+1. The `lette1` typo
+   - What happened: a typo in the for line made the loop reuse `letter1` from the previous loop (the last pair of "emma", so always "a"). Loss 3.23 instead of 2.454, no error.
+   - Time lost: 5-10 minutes
+   - What fixed it: fixing the typo, an assert with the expected value, and putting the loop in a function so variables can't leak.
+2. `N += k` inside smooth
+   - What happened: NumPy arrays aren't copied when passed to a function. `+=` changed my real N permanently.
+   - Time lost: 5-10 minutes
+   - What fixed it: `S = N + k` creates a new array. Plus `assert N.sum() == 228146` after calling smooth.
+
+### What I understood
+- Loss: multiply the probabilities of what really happened, take the log so the product becomes a sum, flip the sign so lower is better, and average.
+- `-log(p)`: p = 1 costs 0, p = 0.01 costs 4.6, p = 0 costs infinity. The more confidently wrong, the higher the cost.
+- `np.log` is the natural log (base e), not base 10.
+- In "emma", the most expensive pair is "mm" (probability 0.025): a double m is rare.
+- Perplexity: the uniform model hesitates between 27 characters, the bigram between about 12. One letter of context cuts the uncertainty by more than half.
+- "andrejq" gives inf because `N[j, q] = 0`: the model says impossible. One impossible pair makes the whole loss infinite.
+- Smoothing: I gain "nothing is impossible", and I lose accuracy, because probabilities get pulled toward uniform. k = 1 costs almost nothing. A huge k brings the model back to uniform (3.296).
+- An average of averages is only correct if every group has the same size. To combine groups, keep totals and counts and divide once.
+- Testing a new function on a case where I already know the answer: `smooth(N, 0)` must equal P.

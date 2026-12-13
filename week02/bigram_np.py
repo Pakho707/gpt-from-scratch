@@ -117,3 +117,40 @@ uniform_loss = compute_loss(np.ones((27, 27)) / 27)
 
 print(bigram_loss)
 print(uniform_loss)
+
+assert abs(bigram_loss - 2.454) < 0.01
+assert np.isclose(uniform_loss, -np.log(1/27))
+print("Steps 7-8 passed")
+
+
+def name_loss(name, P):
+    padded = "." + name + "."
+    count = 0
+    total = 0
+    for letter1, letter2 in zip(padded, padded[1:]):
+        prob = P[stoi[letter1], stoi[letter2]]
+        total += -np.log(prob)
+        count += 1
+    return total/count
+
+print(name_loss("emma", P))      # 2.5138, same as before
+print(name_loss("andrejq", P))
+
+
+def smooth(N, k):
+    S = N + k
+    output = S / S.sum(axis=1, keepdims=True)
+    return output
+
+P1 = smooth(N, 1)
+assert np.allclose(P1.sum(axis=1), 1)
+assert np.isfinite(name_loss("andrejq", P1))
+assert np.isclose(smooth(N, 0), P).all()
+assert N.sum() == 228146
+print("Step 10 passed")
+
+k = [0, 1, 10, 100, 1000, 100000]
+
+for i in range(len(k)):
+    l = compute_loss(smooth(N, k[i]))
+    print("k:", k[i], "loss:", l)
